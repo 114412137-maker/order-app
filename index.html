@@ -1,0 +1,1583 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>高中班級午餐訂餐系統</title>
+  <style>
+    /* ==========================================================================
+       1. 設計系統與色彩變數 (CSS Custom Properties)
+       採用溫暖米白底色搭配校園深藍與翠綠配色，兼顧高對比與柔和閱讀體驗
+       ========================================================================== */
+    :root {
+      --bg-page: #f7f6f2;
+      --bg-card: #ffffff;
+      --bg-subtle: #f0efe9;
+      --primary: #1e3a5f;       /* 校園深藍 */
+      --primary-hover: #152a45;
+      --accent: #10b981;        /* 活力翠綠 */
+      --accent-hover: #059669;
+      --accent-light: #d1fae5;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --danger-light: #fee2e2;
+      --text-main: #1f2937;
+      --text-muted: #6b7280;
+      --border: #e5e7eb;
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06);
+      --shadow-md: 0 4px 12px rgba(30, 58, 95, 0.08);
+      --shadow-lg: 0 10px 25px rgba(30, 58, 95, 0.14);
+      --radius-md: 10px;
+      --radius-lg: 16px;
+      --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", "PingFang TC", sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.6;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ==========================================================================
+       2. 頂部導覽列 (Header)
+       ========================================================================== */
+    header {
+      background: linear-gradient(135deg, var(--primary) 0%, #2b548a 100%);
+      color: #ffffff;
+      padding: 1.25rem 1.5rem;
+      box-shadow: var(--shadow-md);
+    }
+
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+    }
+
+    .brand h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    .brand p {
+      font-size: 0.85rem;
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    .header-meta {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .status-badge {
+      padding: 0.4rem 0.9rem;
+      border-radius: 999px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(16, 185, 129, 0.35);
+    }
+
+    .status-badge.closed {
+      background: var(--warning);
+      color: #1f2937;
+      box-shadow: 0 2px 6px rgba(245, 158, 11, 0.35);
+    }
+
+    .date-display {
+      font-size: 0.875rem;
+      background: rgba(255, 255, 255, 0.12);
+      padding: 0.4rem 0.85rem;
+      border-radius: 8px;
+    }
+
+    /* ==========================================================================
+       3. 主版面容器 (RWD 雙欄排版)
+       ========================================================================== */
+    main {
+      max-width: 1280px;
+      width: 100%;
+      margin: 1.5rem auto;
+      padding: 0 1.25rem;
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 1.5rem;
+      flex: 1;
+    }
+
+    @media (max-width: 960px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .column {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    /* 卡片通用樣式 */
+    .card {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border);
+      transition: var(--transition);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.1rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 2px solid var(--bg-subtle);
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .card-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    /* 按鈕通用樣式 */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      padding: 0.55rem 1rem;
+      border-radius: var(--radius-md);
+      font-size: 0.925rem;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      transition: var(--transition);
+      font-family: inherit;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-accent {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-accent:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 1.5px solid var(--border);
+      color: var(--text-main);
+    }
+
+    .btn-outline:hover:not(:disabled) {
+      background: var(--bg-subtle);
+      border-color: #d1d5db;
+    }
+
+    .btn-danger-outline {
+      background: transparent;
+      border: 1.5px solid #fecaca;
+      color: var(--danger);
+    }
+
+    .btn-danger-outline:hover:not(:disabled) {
+      background: var(--danger-light);
+    }
+
+    .btn-sm {
+      padding: 0.35rem 0.7rem;
+      font-size: 0.825rem;
+      border-radius: 8px;
+    }
+
+    /* ==========================================================================
+       4. 菜單管理區塊
+       ========================================================================== */
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 0.85rem;
+    }
+
+    .menu-item-card {
+      background: var(--bg-page);
+      border: 2px solid transparent;
+      border-radius: var(--radius-md);
+      padding: 0.9rem;
+      cursor: pointer;
+      transition: var(--transition);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .menu-item-card:hover {
+      border-color: var(--primary);
+      background: #ffffff;
+      box-shadow: var(--shadow-sm);
+      transform: translateY(-2px);
+    }
+
+    .menu-item-card.selected {
+      border-color: var(--accent);
+      background: #f0fdf4;
+    }
+
+    .menu-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.85rem;
+      border-radius: 7px;
+      margin-bottom: 0.45rem;
+    }
+
+    .menu-name {
+      font-weight: 700;
+      font-size: 1.02rem;
+      color: var(--text-main);
+    }
+
+    .menu-price {
+      font-weight: 700;
+      color: var(--accent-hover);
+      font-size: 0.95rem;
+      margin-top: 0.25rem;
+    }
+
+    .menu-hint {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 0.75rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* 菜單微調編輯面板 */
+    .menu-editor {
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px dashed var(--border);
+      display: none;
+    }
+
+    .menu-editor.open {
+      display: block;
+    }
+
+    .menu-edit-row {
+      display: grid;
+      grid-template-columns: 36px 1fr 90px 36px;
+      gap: 0.5rem;
+      align-items: center;
+      margin-bottom: 0.5rem;
+    }
+
+    .menu-edit-row input {
+      padding: 0.4rem 0.6rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.9rem;
+      width: 100%;
+    }
+
+    /* ==========================================================================
+       5. 訂餐登記表單區塊
+       ========================================================================== */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    @media (max-width: 520px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .form-group label {
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: var(--text-main);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .label-sub {
+      font-weight: 400;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .input-control {
+      width: 100%;
+      padding: 0.75rem 0.95rem;
+      font-size: 1.15rem;
+      font-weight: 600;
+      border: 2px solid var(--border);
+      border-radius: var(--radius-md);
+      background: #fff;
+      color: var(--text-main);
+      transition: var(--transition);
+    }
+
+    .input-control:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(30, 58, 95, 0.12);
+    }
+
+    .input-control.is-invalid {
+      border-color: var(--danger);
+      background: #fffafa;
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.12);
+    }
+
+    .field-error {
+      font-size: 0.82rem;
+      color: var(--danger);
+      font-weight: 600;
+      min-height: 1.2rem;
+    }
+
+    /* 訊息提示框 (驗證錯誤 / 成功通知) */
+    .feedback-banner {
+      margin-top: 0.75rem;
+      padding: 0.75rem 1rem;
+      border-radius: var(--radius-md);
+      font-size: 0.92rem;
+      font-weight: 600;
+      display: none;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .feedback-banner.error {
+      display: flex;
+      background: var(--danger-light);
+      color: #991b1b;
+      border: 1px solid #fecaca;
+    }
+
+    .feedback-banner.success {
+      display: flex;
+      background: var(--accent-light);
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+    }
+
+    .form-actions {
+      margin-top: 1.1rem;
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .form-actions .btn-submit {
+      flex: 2;
+      padding: 0.8rem 1.25rem;
+      font-size: 1.05rem;
+    }
+
+    .form-actions .btn-finish {
+      flex: 1;
+      padding: 0.8rem 1rem;
+    }
+
+    /* 鎖定狀態覆蓋提示 */
+    .locked-notice {
+      background: #fffbeb;
+      border: 1.5px solid #fde68a;
+      border-radius: var(--radius-md);
+      padding: 1rem;
+      margin-bottom: 1rem;
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .locked-notice.active {
+      display: flex;
+    }
+
+    /* ==========================================================================
+       6. 結算報表區塊 (即時 & 結算高亮)
+       ========================================================================== */
+    .report-card.finalized {
+      border: 2.5px solid var(--accent);
+      box-shadow: var(--shadow-lg);
+      position: relative;
+    }
+
+    .final-ribbon {
+      display: none;
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+    }
+
+    .report-card.finalized .final-ribbon {
+      display: inline-block;
+    }
+
+    .summary-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.85rem;
+      margin-bottom: 1.25rem;
+    }
+
+    @media (max-width: 520px) {
+      .summary-kpi-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .kpi-box {
+      background: var(--bg-page);
+      padding: 0.95rem 1rem;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+    }
+
+    .kpi-box.highlight {
+      background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+      border-color: #6ee7b7;
+    }
+
+    .kpi-label {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .kpi-value {
+      font-size: 1.65rem;
+      font-weight: 800;
+      color: var(--primary);
+      margin-top: 0.15rem;
+    }
+
+    .kpi-box.highlight .kpi-value {
+      color: #047857;
+      font-size: 1.85rem;
+    }
+
+    /* 報表與訂單表格 */
+    .table-wrapper {
+      overflow-x: auto;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.92rem;
+    }
+
+    th {
+      background: var(--bg-subtle);
+      color: var(--primary);
+      font-weight: 700;
+      padding: 0.7rem 0.85rem;
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 0.65rem 0.85rem;
+      border-top: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    tr:hover td {
+      background: #fafafa;
+    }
+
+    .text-right {
+      text-align: right;
+    }
+
+    .text-center {
+      text-align: center;
+    }
+
+    .qty-pill {
+      display: inline-block;
+      min-width: 28px;
+      padding: 0.15rem 0.55rem;
+      border-radius: 999px;
+      font-weight: 700;
+      text-align: center;
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+    }
+
+    .qty-pill.has-order {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .report-actions {
+      margin-top: 1.1rem;
+      display: flex;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+    }
+
+    /* ==========================================================================
+       7. 即時訂單明細列表
+       ========================================================================== */
+    .order-list-container {
+      max-height: 360px;
+      overflow-y: auto;
+    }
+
+    .seat-tag {
+      display: inline-block;
+      background: #e0e7ff;
+      color: #1e3a8a;
+      font-weight: 700;
+      padding: 0.2rem 0.6rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 2.25rem 1rem;
+      color: var(--text-muted);
+    }
+
+    /* Toast 浮動提示 */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--primary);
+      color: #fff;
+      padding: 0.8rem 1.25rem;
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-lg);
+      font-weight: 600;
+      font-size: 0.92rem;
+      opacity: 0;
+      transform: translateY(15px);
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 1000;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ==========================================================================
+       8. 列印專用樣式 (一鍵列印全班明細)
+       ========================================================================== */
+    @media print {
+      body {
+        background: #fff;
+      }
+      header, .left-column, .no-print, .toast {
+        display: none !important;
+      }
+      main {
+        display: block;
+        margin: 0;
+        padding: 0;
+      }
+      .card {
+        box-shadow: none;
+        border: 1px solid #ccc;
+        margin-bottom: 1rem;
+        break-inside: avoid;
+      }
+      .order-list-container {
+        max-height: none;
+        overflow: visible;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 頂部導覽列 -->
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">🍱</div>
+        <div>
+          <h1>高中班級午餐訂餐系統</h1>
+          <p>小老師早晨登記、自動金額試算與餐廳叫餐結算平台</p>
+        </div>
+      </div>
+      <div class="header-meta">
+        <span class="date-display" id="todayDateDisplay">載入日期中...</span>
+        <span class="status-badge" id="systemStatusBadge">● 訂餐開放中</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主內容雙欄版面 -->
+  <main>
+    <!-- ==================== 左側欄：菜單與訂餐登記 ==================== -->
+    <div class="column left-column">
+
+      <!-- 1. 菜單管理卡片 -->
+      <section class="card" aria-labelledby="menuSectionTitle">
+        <div class="card-header">
+          <h2 class="card-title" id="menuSectionTitle">📋 今日午餐菜單</h2>
+          <div style="display: flex; gap: 0.45rem;">
+            <button type="button" class="btn btn-outline btn-sm" id="toggleMenuEditBtn">⚙️ 調整菜單</button>
+            <button type="button" class="btn btn-outline btn-sm" id="resetMenuBtn" title="恢復預設5項菜單">↺ 重設預設</button>
+          </div>
+        </div>
+
+        <!-- 菜單卡片格狀一覽 -->
+        <div class="menu-grid" id="menuGrid"></div>
+
+        <div class="menu-hint">
+          <span>💡 提示：直接點擊上方餐點卡片可快速帶入「餐點編號」</span>
+          <span id="menuCountInfo">共 5 項餐點</span>
+        </div>
+
+        <!-- 隱藏式菜單微調區（支援小老師臨時改價或新增品項） -->
+        <div class="menu-editor" id="menuEditor">
+          <div style="font-size: 0.85rem; font-weight: 700; color: var(--primary); margin-bottom: 0.6rem;">
+            ✏️ 編輯餐點名稱與單價（修改後即時套用）
+          </div>
+          <div id="menuEditList"></div>
+          <div style="display: flex; gap: 0.5rem; margin-top: 0.6rem;">
+            <button type="button" class="btn btn-outline btn-sm" id="addMenuItemBtn">＋ 新增品項</button>
+            <button type="button" class="btn btn-primary btn-sm" id="closeMenuEditBtn">完成編輯</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. 訂餐登記卡片 -->
+      <section class="card" aria-labelledby="orderFormTitle">
+        <div class="card-header">
+          <h2 class="card-title" id="orderFormTitle">✍️ 訂餐登記作業</h2>
+          <span style="font-size: 0.82rem; color: var(--text-muted);">輸入座號 <strong>0</strong> 結束訂餐</span>
+        </div>
+
+        <!-- 訂餐已結束之鎖定提示 -->
+        <div class="locked-notice" id="lockedNotice">
+          <div>
+            <strong style="color: #92400e;">🔒 今日訂餐登記已結束（已輸入座號 0）</strong>
+            <div style="font-size: 0.84rem; color: #78350f;">右側已展開最終結算報表，若需補登請點擊重新開放。</div>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="reopenOrderBtn">🔓 重新開放訂餐</button>
+        </div>
+
+        <form id="orderForm" novalidate>
+          <div class="form-grid">
+            <!-- 座號輸入 -->
+            <div class="form-group">
+              <label for="seatInput">
+                <span>座號</span>
+                <span class="label-sub">1~50（0 = 結束）</span>
+              </label>
+              <input
+                type="text"
+                inputmode="numeric"
+                id="seatInput"
+                class="input-control"
+                placeholder="例如：12（0 結束）"
+                autocomplete="off"
+                autofocus
+              />
+              <div class="field-error" id="seatError" aria-live="polite"></div>
+            </div>
+
+            <!-- 餐點編號輸入 -->
+            <div class="form-group">
+              <label for="mealInput">
+                <span>餐點編號</span>
+                <span class="label-sub" id="mealRangeHint">範圍：1~5</span>
+              </label>
+              <input
+                type="text"
+                inputmode="numeric"
+                id="mealInput"
+                class="input-control"
+                placeholder="例如：1"
+                autocomplete="off"
+              />
+              <div class="field-error" id="mealError" aria-live="polite"></div>
+            </div>
+          </div>
+
+          <!-- 驗證回饋與狀態橫幅 -->
+          <div class="feedback-banner" id="feedbackBanner" role="alert"></div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-accent btn-submit" id="submitOrderBtn">
+              ＋ 登記此筆訂單 (Enter)
+            </button>
+            <button type="button" class="btn btn-outline btn-finish" id="quickFinishBtn" title="等同於座號輸入 0 並送出">
+              🏁 結束訂餐 (0)
+            </button>
+          </div>
+        </form>
+      </section>
+
+    </div>
+
+    <!-- ==================== 右側欄：結算報表與即時明細 ==================== -->
+    <div class="column right-column">
+
+      <!-- 3. 結算報表卡片 -->
+      <section class="card report-card" id="reportCard" aria-labelledby="reportSectionTitle">
+        <div class="card-header">
+          <div style="display: flex; align-items: center; gap: 0.6rem;">
+            <h2 class="card-title" id="reportSectionTitle">📊 午餐結算報表</h2>
+            <span class="final-ribbon" id="finalRibbon">✓ 最終結算版</span>
+          </div>
+          <button type="button" class="btn btn-danger-outline btn-sm no-print" id="clearAllOrdersBtn">🗑️ 清空重來</button>
+        </div>
+
+        <!-- 關鍵統計數據 (總金額 / 總筆數 / 訂餐人數) -->
+        <div class="summary-kpi-grid">
+          <div class="kpi-box highlight">
+            <div class="kpi-label">全班總金額</div>
+            <div class="kpi-value" id="totalAmountDisplay">$0</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">總訂餐筆數</div>
+            <div class="kpi-value" id="totalCountDisplay">0 筆</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">已訂餐座號數</div>
+            <div class="kpi-value" id="uniqueSeatsDisplay">0 人</div>
+          </div>
+        </div>
+
+        <!-- 各品項訂購數量與小計表格 -->
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 60px;">編號</th>
+                <th>品項名稱</th>
+                <th class="text-right">單價</th>
+                <th class="text-center">訂購數量</th>
+                <th class="text-right">小計金額</th>
+              </tr>
+            </thead>
+            <tbody id="reportTableBody"></tbody>
+          </table>
+        </div>
+
+        <!-- 加值功能按鈕：複製餐廳叫餐文字 / 列印明細 -->
+        <div class="report-actions no-print">
+          <button type="button" class="btn btn-primary" id="copyVendorTextBtn">
+            📋 一鍵複製「餐廳叫餐清單」
+          </button>
+          <button type="button" class="btn btn-outline" id="printReportBtn">
+            🖨️ 列印全班訂餐明細
+          </button>
+        </div>
+      </section>
+
+      <!-- 4. 即時訂單明細卡片 -->
+      <section class="card" aria-labelledby="orderListTitle">
+        <div class="card-header">
+          <h2 class="card-title" id="orderListTitle">🧾 即時訂餐明細紀錄</h2>
+          <span style="font-size: 0.85rem; color: var(--text-muted);" id="orderListSubtitle">支援同一座號加點多項</span>
+        </div>
+
+        <div class="table-wrapper order-list-container">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 65px;">序號</th>
+                <th style="width: 85px;">座號</th>
+                <th>訂購餐點</th>
+                <th class="text-right">單價</th>
+                <th class="text-center">登記時間</th>
+                <th class="text-center no-print" style="width: 110px;">操作</th>
+              </tr>
+            </thead>
+            <tbody id="orderListBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- 輕量浮動提示 (Toast) -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    /**
+     * ============================================================================
+     * 高中班級午餐訂餐系統 - 核心邏輯 (Vanilla JavaScript)
+     * ============================================================================
+     */
+
+    // 1. 預設 5 項菜單常數定義
+    const DEFAULT_MENU = [
+      { id: 1, name: '排骨便當', price: 80 },
+      { id: 2, name: '雞腿便當', price: 85 },
+      { id: 3, name: '素食便當', price: 70 },
+      { id: 4, name: '滷肉飯',   price: 55 },
+      { id: 5, name: '貢丸湯',   price: 20 }
+    ];
+
+    // 2. 應用程式狀態 (State)
+    const state = {
+      menu: JSON.parse(JSON.stringify(DEFAULT_MENU)), // 深拷貝預設菜單
+      orders: [],          // 訂單紀錄陣列：{ uid, seat, mealId, mealName, price, time }
+      isClosed: false,     // 是否已輸入座號 0 結束訂餐
+      selectedMealId: null // 目前高亮選擇的菜單編號
+    };
+
+    // 3. DOM 元素參照快取
+    const dom = {
+      todayDateDisplay: document.getElementById('todayDateDisplay'),
+      systemStatusBadge: document.getElementById('systemStatusBadge'),
+      menuGrid: document.getElementById('menuGrid'),
+      menuCountInfo: document.getElementById('menuCountInfo'),
+      mealRangeHint: document.getElementById('mealRangeHint'),
+      toggleMenuEditBtn: document.getElementById('toggleMenuEditBtn'),
+      resetMenuBtn: document.getElementById('resetMenuBtn'),
+      menuEditor: document.getElementById('menuEditor'),
+      menuEditList: document.getElementById('menuEditList'),
+      addMenuItemBtn: document.getElementById('addMenuItemBtn'),
+      closeMenuEditBtn: document.getElementById('closeMenuEditBtn'),
+      lockedNotice: document.getElementById('lockedNotice'),
+      reopenOrderBtn: document.getElementById('reopenOrderBtn'),
+      orderForm: document.getElementById('orderForm'),
+      seatInput: document.getElementById('seatInput'),
+      mealInput: document.getElementById('mealInput'),
+      seatError: document.getElementById('seatError'),
+      mealError: document.getElementById('mealError'),
+      feedbackBanner: document.getElementById('feedbackBanner'),
+      submitOrderBtn: document.getElementById('submitOrderBtn'),
+      quickFinishBtn: document.getElementById('quickFinishBtn'),
+      reportCard: document.getElementById('reportCard'),
+      totalAmountDisplay: document.getElementById('totalAmountDisplay'),
+      totalCountDisplay: document.getElementById('totalCountDisplay'),
+      uniqueSeatsDisplay: document.getElementById('uniqueSeatsDisplay'),
+      reportTableBody: document.getElementById('reportTableBody'),
+      copyVendorTextBtn: document.getElementById('copyVendorTextBtn'),
+      printReportBtn: document.getElementById('printReportBtn'),
+      clearAllOrdersBtn: document.getElementById('clearAllOrdersBtn'),
+      orderListBody: document.getElementById('orderListBody'),
+      toast: document.getElementById('toast')
+    };
+
+    // ============================================================================
+    // 4. 初始化與日期顯示
+    // ============================================================================
+    function init() {
+      // 顯示今日日期與星期
+      const now = new Date();
+      const weekDays = ['日', '一', '二', '三', '四', '五', '六'];
+      dom.todayDateDisplay.textContent =
+        `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getDate()).padStart(2, '0')} (週${weekDays[now.getDay()]})`;
+
+      bindEvents();
+      renderAll();
+      dom.seatInput.focus();
+    }
+
+    // ============================================================================
+    // 5. 事件綁定 (Event Listeners)
+    // ============================================================================
+    function bindEvents() {
+      // 訂餐表單送出 (支援 Enter 與點擊按鈕)
+      dom.orderForm.addEventListener('submit', handleOrderSubmit);
+
+      // 輸入時即時清除該欄位的紅框錯誤狀態
+      dom.seatInput.addEventListener('input', () => {
+        clearFieldError(dom.seatInput, dom.seatError);
+        hideBanner();
+      });
+
+      dom.mealInput.addEventListener('input', () => {
+        clearFieldError(dom.mealInput, dom.mealError);
+        hideBanner();
+        // 同步更新菜單卡片選取高亮
+        const val = Number(dom.mealInput.value.trim());
+        state.selectedMealId = Number.isInteger(val) ? val : null;
+        renderMenu();
+      });
+
+      // 「結束訂餐 (0)」快捷按鈕
+      dom.quickFinishBtn.addEventListener('click', () => {
+        if (state.isClosed) return;
+        dom.seatInput.value = '0';
+        clearFieldError(dom.seatInput, dom.seatError);
+        clearFieldError(dom.mealInput, dom.mealError);
+        finishOrdering();
+      });
+
+      // 「重新開放訂餐」按鈕
+      dom.reopenOrderBtn.addEventListener('click', reopenOrdering);
+
+      // 菜單調整面板開關與操作
+      dom.toggleMenuEditBtn.addEventListener('click', () => {
+        dom.menuEditor.classList.toggle('open');
+        if (dom.menuEditor.classList.contains('open')) {
+          renderMenuEditor();
+        }
+      });
+
+      dom.closeMenuEditBtn.addEventListener('click', () => {
+        dom.menuEditor.classList.remove('open');
+      });
+
+      dom.addMenuItemBtn.addEventListener('click', () => {
+        const nextId = state.menu.length + 1;
+        state.menu.push({ id: nextId, name: `自訂餐點 ${nextId}`, price: 60 });
+        renderAll();
+        renderMenuEditor();
+        showToast(`已新增第 ${nextId} 項餐點`);
+      });
+
+      dom.resetMenuBtn.addEventListener('click', () => {
+        state.menu = JSON.parse(JSON.stringify(DEFAULT_MENU));
+        state.selectedMealId = null;
+        renderAll();
+        if (dom.menuEditor.classList.contains('open')) {
+          renderMenuEditor();
+        }
+        showToast('已恢復預設 5 項菜單');
+      });
+
+      // 報表操作：複製餐廳叫餐文字 / 列印 / 清空重來
+      dom.copyVendorTextBtn.addEventListener('click', copyVendorSummary);
+      dom.printReportBtn.addEventListener('click', () => window.print());
+      dom.clearAllOrdersBtn.addEventListener('click', clearAllOrders);
+    }
+
+    // ============================================================================
+    // 6. 核心訂餐邏輯與嚴格輸入驗證
+    // ============================================================================
+    function handleOrderSubmit(event) {
+      event.preventDefault();
+
+      if (state.isClosed) {
+        showBanner('error', '目前訂餐已結束，若需繼續登記請先點擊「重新開放訂餐」。');
+        return;
+      }
+
+      // 清除舊有錯誤提示
+      clearFieldError(dom.seatInput, dom.seatError);
+      clearFieldError(dom.mealInput, dom.mealError);
+      hideBanner();
+
+      const rawSeat = dom.seatInput.value.trim();
+      const rawMeal = dom.mealInput.value.trim();
+
+      // --- 驗證 1：座號驗證 ---
+      // 必須為非空、純整數（不可為小數或文字）
+      if (rawSeat === '' || !/^-?\d+$/.test(rawSeat)) {
+        setFieldError(dom.seatInput, dom.seatError, '請輸入有效的整數座號（1~50，或 0 結束）');
+        showBanner('error', '⚠️ 輸入錯誤：座號須為 1~50 之間的整數（輸入 0 結束訂餐）。');
+        dom.seatInput.focus();
+        dom.seatInput.select();
+        return;
+      }
+
+      const seatNum = Number(rawSeat);
+
+      // 規則檢查：座號 0 代表結束訂餐
+      if (seatNum === 0) {
+        finishOrdering();
+        return;
+      }
+
+      // 檢查座號範圍 1~50
+      if (!Number.isInteger(seatNum) || seatNum < 1 || seatNum > 50) {
+        setFieldError(dom.seatInput, dom.seatError, '座號超出範圍（須為 1~50）');
+        showBanner('error', `⚠️ 座號「${rawSeat}」不合法：座號須為 1~50 之間的整數（輸入 0 結束訂餐）。`);
+        dom.seatInput.focus();
+        dom.seatInput.select();
+        return;
+      }
+
+      // --- 驗證 2：餐點編號驗證 ---
+      const maxMealId = state.menu.length;
+      if (maxMealId === 0) {
+        showBanner('error', '⚠️ 目前菜單沒有任何品項，請先重設或新增菜單。');
+        return;
+      }
+
+      if (rawMeal === '' || !/^-?\d+$/.test(rawMeal)) {
+        setFieldError(dom.mealInput, dom.mealError, `請輸入餐點編號（1~${maxMealId}）`);
+        showBanner('error', `⚠️ 輸入錯誤：餐點編號須為 1~${maxMealId} 的整數。`);
+        dom.mealInput.focus();
+        dom.mealInput.select();
+        return;
+      }
+
+      const mealId = Number(rawMeal);
+      const matchedMenu = state.menu.find(item => item.id === mealId);
+
+      if (!matchedMenu) {
+        setFieldError(dom.mealInput, dom.mealError, `查無此編號（有效範圍：1~${maxMealId}）`);
+        showBanner('error', `⚠️ 餐點編號「${rawMeal}」不在菜單範圍內，請輸入 1~${maxMealId}。`);
+        dom.mealInput.focus();
+        dom.mealInput.select();
+        return;
+      }
+
+      // --- 驗證通過：寫入訂單紀錄 ---
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+
+      const newOrder = {
+        uid: Date.now() + Math.random(),
+        seat: seatNum,
+        mealId: matchedMenu.id,
+        mealName: matchedMenu.name,
+        price: matchedMenu.price,
+        time: timeStr
+      };
+
+      state.orders.push(newOrder);
+
+      // 清空輸入欄位並將游標聚焦回「座號」，方便連續快速唱名登記
+      dom.seatInput.value = '';
+      dom.mealInput.value = '';
+      state.selectedMealId = null;
+
+      renderAll();
+      showBanner('success', `✅ 已登記：${seatNum} 號 — ${matchedMenu.name}（$${matchedMenu.price}）`);
+      dom.seatInput.focus();
+    }
+
+    /**
+     * 結束訂餐 (座號輸入 0 時觸發)
+     */
+    function finishOrdering() {
+      state.isClosed = true;
+      dom.seatInput.value = '';
+      dom.mealInput.value = '';
+      state.selectedMealId = null;
+      hideBanner();
+      renderAll();
+
+      // 平滑捲動至結算報表並高亮顯示
+      dom.reportCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      showToast('🏁 已輸入座號 0，訂餐結束並產生最終結算報表！');
+    }
+
+    /**
+     * 重新開放訂餐
+     */
+    function reopenOrdering() {
+      state.isClosed = false;
+      renderAll();
+      showToast('🔓 已重新開放訂餐登記');
+      dom.seatInput.focus();
+    }
+
+    /**
+     * 刪除單筆訂單
+     */
+    function deleteOrder(uid) {
+      const target = state.orders.find(o => o.uid === uid);
+      if (!target) return;
+      state.orders = state.orders.filter(o => o.uid !== uid);
+      renderAll();
+      showToast(`已刪除 ${target.seat} 號的「${target.mealName}」`);
+    }
+
+    /**
+     * 修改單筆訂單的餐點品項（循環切換下一道餐點，方便快速更正）
+     */
+    function cycleOrderMeal(uid) {
+      const order = state.orders.find(o => o.uid === uid);
+      if (!order || state.menu.length === 0) return;
+
+      const currentIndex = state.menu.findIndex(m => m.id === order.mealId);
+      const nextIndex = (currentIndex + 1) % state.menu.length;
+      const nextMeal = state.menu[nextIndex];
+
+      order.mealId = nextMeal.id;
+      order.mealName = nextMeal.name;
+      order.price = nextMeal.price;
+
+      renderAll();
+      showToast(`已將 ${order.seat} 號餐點改為「${nextMeal.name}」`);
+    }
+
+    /**
+     * 清空所有訂單重新開始
+     */
+    function clearAllOrders() {
+      if (state.orders.length === 0 && !state.isClosed) {
+        showToast('目前尚無任何訂單紀錄');
+        return;
+      }
+      state.orders = [];
+      state.isClosed = false;
+      state.selectedMealId = null;
+      dom.seatInput.value = '';
+      dom.mealInput.value = '';
+      clearFieldError(dom.seatInput, dom.seatError);
+      clearFieldError(dom.mealInput, dom.mealError);
+      hideBanner();
+      renderAll();
+      dom.seatInput.focus();
+      showToast('🗑️ 已清空所有訂單並重設為開放訂餐狀態');
+    }
+
+    // ============================================================================
+    // 7. 畫面渲染函式群 (Render Functions)
+    // ============================================================================
+    function renderAll() {
+      renderSystemState();
+      renderMenu();
+      renderReport();
+      renderOrderList();
+    }
+
+    /**
+     * 更新系統鎖定 / 開放狀態 UI
+     */
+    function renderSystemState() {
+      const maxId = state.menu.length;
+      dom.mealRangeHint.textContent = maxId > 0 ? `範圍：1~${maxId}` : '無可用餐點';
+      dom.menuCountInfo.textContent = `共 ${maxId} 項餐點`;
+
+      if (state.isClosed) {
+        dom.systemStatusBadge.textContent = '🔒 訂餐已結算';
+        dom.systemStatusBadge.classList.add('closed');
+        dom.lockedNotice.classList.add('active');
+        dom.reportCard.classList.add('finalized');
+
+        dom.seatInput.disabled = true;
+        dom.mealInput.disabled = true;
+        dom.submitOrderBtn.disabled = true;
+        dom.quickFinishBtn.disabled = true;
+      } else {
+        dom.systemStatusBadge.textContent = '● 訂餐開放中';
+        dom.systemStatusBadge.classList.remove('closed');
+        dom.lockedNotice.classList.remove('active');
+        dom.reportCard.classList.remove('finalized');
+
+        dom.seatInput.disabled = false;
+        dom.mealInput.disabled = false;
+        dom.submitOrderBtn.disabled = false;
+        dom.quickFinishBtn.disabled = false;
+      }
+    }
+
+    /**
+     * 渲染左側菜單卡片
+     */
+    function renderMenu() {
+      dom.menuGrid.innerHTML = '';
+
+      state.menu.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'menu-item-card' + (state.selectedMealId === item.id ? ' selected' : '');
+        card.setAttribute('role', 'button');
+        card.setAttribute('tabindex', '0');
+        card.setAttribute('aria-label', `編號 ${item.id}，${item.name}，${item.price} 元`);
+
+        card.innerHTML = `
+          <div>
+            <span class="menu-badge">${item.id}</span>
+            <div class="menu-name">${escapeHtml(item.name)}</div>
+          </div>
+          <div class="menu-price">$${item.price} 元</div>
+        `;
+
+        // 點擊卡片快速帶入餐點編號
+        card.addEventListener('click', () => {
+          if (state.isClosed) {
+            showToast('訂餐已結束，請先點擊「重新開放訂餐」');
+            return;
+          }
+          dom.mealInput.value = item.id;
+          state.selectedMealId = item.id;
+          clearFieldError(dom.mealInput, dom.mealError);
+          renderMenu();
+
+          // 若座號尚未填寫則聚焦座號，若已填寫座號則聚焦送出按鈕或餐點欄方便確認
+          if (dom.seatInput.value.trim() === '') {
+            dom.seatInput.focus();
+          } else {
+            dom.submitOrderBtn.focus();
+          }
+        });
+
+        dom.menuGrid.appendChild(card);
+      });
+    }
+
+    /**
+     * 渲染菜單微調編輯器
+     */
+    function renderMenuEditor() {
+      dom.menuEditList.innerHTML = '';
+
+      state.menu.forEach((item, index) => {
+        const row = document.createElement('div');
+        row.className = 'menu-edit-row';
+
+        row.innerHTML = `
+          <span style="font-weight:700; color:var(--primary); text-align:center;">#${item.id}</span>
+          <input type="text" value="${escapeHtml(item.name)}" aria-label="餐點名稱" placeholder="品項名稱" />
+          <input type="number" min="1" max="999" value="${item.price}" aria-label="單價" placeholder="價格" />
+          <button type="button" class="btn btn-danger-outline btn-sm" title="刪除此品項" ${state.menu.length <= 1 ? 'disabled' : ''}>✕</button>
+        `;
+
+        const nameInput = row.children[1];
+        const priceInput = row.children[2];
+        const delBtn = row.children[3];
+
+        nameInput.addEventListener('input', (e) => {
+          const newName = e.target.value.trim() || `餐點 ${item.id}`;
+          state.menu[index].name = newName;
+          // 同步更新已點該編號訂單的名稱顯示
+          state.orders.forEach(o => {
+            if (o.mealId === item.id) o.mealName = newName;
+          });
+          renderMenu();
+          renderReport();
+          renderOrderList();
+        });
+
+        priceInput.addEventListener('input', (e) => {
+          const newPrice = Math.max(0, parseInt(e.target.value, 10) || 0);
+          state.menu[index].price = newPrice;
+          state.orders.forEach(o => {
+            if (o.mealId === item.id) o.price = newPrice;
+          });
+          renderMenu();
+          renderReport();
+          renderOrderList();
+        });
+
+        delBtn.addEventListener('click', () => {
+          if (state.menu.length <= 1) return;
+          state.menu.splice(index, 1);
+          // 重新編排連續編號 1..N
+          state.menu.forEach((m, i) => { m.id = i + 1; });
+          renderAll();
+          renderMenuEditor();
+        });
+
+        dom.menuEditList.appendChild(row);
+      });
+    }
+
+    /**
+     * 渲染結算報表（各品項數量、小計、全班總金額、總筆數）
+     */
+    function renderReport() {
+      let grandTotalAmount = 0;
+      const totalOrdersCount = state.orders.length;
+      const uniqueSeatSet = new Set(state.orders.map(o => o.seat));
+
+      // 統計各菜單品項數量與小計
+      const itemStats = state.menu.map(menuItem => {
+        const matchedOrders = state.orders.filter(o => o.mealId === menuItem.id);
+        const qty = matchedOrders.length;
+        const subtotal = qty * menuItem.price;
+        grandTotalAmount += subtotal;
+
+        return {
+          id: menuItem.id,
+          name: menuItem.name,
+          price: menuItem.price,
+          qty,
+          subtotal
+        };
+      });
+
+      // 檢查是否有已刪除菜單項目的歷史殘留訂單（防呆處理）
+      const validMenuIds = new Set(state.menu.map(m => m.id));
+      const orphanOrders = state.orders.filter(o => !validMenuIds.has(o.mealId));
+      orphanOrders.forEach(o => { grandTotalAmount += o.price; });
+
+      // 更新上方 KPI 卡片
+      dom.totalAmountDisplay.textContent = `$${grandTotalAmount.toLocaleString()}`;
+      dom.totalCountDisplay.textContent = `${totalOrdersCount} 筆`;
+      dom.uniqueSeatsDisplay.textContent = `${uniqueSeatSet.size} 人`;
+
+      // 渲染各品項統計表格
+      dom.reportTableBody.innerHTML = '';
+      itemStats.forEach(stat => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><strong>#${stat.id}</strong></td>
+          <td><strong>${escapeHtml(stat.name)}</strong></td>
+          <td class="text-right">$${stat.price}</td>
+          <td class="text-center">
+            <span class="qty-pill ${stat.qty > 0 ? 'has-order' : ''}">${stat.qty}</span>
+          </td>
+          <td class="text-right" style="font-weight: 700; color: ${stat.subtotal > 0 ? 'var(--primary)' : 'var(--text-muted)'};">
+            $${stat.subtotal.toLocaleString()}
+          </td>
+        `;
+        dom.reportTableBody.appendChild(tr);
+      });
+
+      if (orphanOrders.length > 0) {
+        const orphanTotal = orphanOrders.reduce((acc, cur) => acc + cur.price, 0);
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>-</td>
+          <td><em>其他已移除品項</em></td>
+          <td class="text-right">-</td>
+          <td class="text-center"><span class="qty-pill has-order">${orphanOrders.length}</span></td>
+          <td class="text-right" style="font-weight:700;">$${orphanTotal.toLocaleString()}</td>
+        `;
+        dom.reportTableBody.appendChild(tr);
+      }
+
+      // 表格底部總計列
+      const totalRow = document.createElement('tr');
+      totalRow.style.background = '#f0fdf4';
+      totalRow.innerHTML = `
+        <td colspan="3" style="font-weight: 800; color: var(--primary);">全班合計</td>
+        <td class="text-center" style="font-weight: 800; color: var(--primary);">${totalOrdersCount} 份</td>
+        <td class="text-right" style="font-weight: 800; font-size: 1.05rem; color: #047857;">$${grandTotalAmount.toLocaleString()}</td>
+      `;
+      dom.reportTableBody.appendChild(totalRow);
+    }
+
+    /**
+     * 渲染即時訂餐明細紀錄（最新訂單顯示於最上方，方便核對）
+     */
+    function renderOrderList() {
+      dom.orderListBody.innerHTML = '';
+
+      if (state.orders.length === 0) {
+        dom.orderListBody.innerHTML = `
+          <tr>
+            <td colspan="6" class="empty-state">
+              尚無訂餐紀錄，請在左側輸入「座號」與「餐點編號」開始登記。
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      // 由新到舊顯示，保留原始序號
+      const reversedWithIndex = state.orders
+        .map((order, idx) => ({ ...order, seq: idx + 1 }))
+        .reverse();
+
+      reversedWithIndex.forEach(order => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td style="color: var(--text-muted);">#${order.seq}</td>
+          <td><span class="seat-tag">${order.seat} 號</span></td>
+          <td><strong>${order.mealId}. ${escapeHtml(order.mealName)}</strong></td>
+          <td class="text-right">$${order.price}</td>
+          <td class="text-center" style="font-size: 0.82rem; color: var(--text-muted);">${order.time}</td>
+          <td class="text-center no-print">
+            <button type="button" class="btn btn-outline btn-sm" data-action="cycle" title="切換餐點" style="padding: 0.25rem 0.45rem;">🔄</button>
+            <button type="button" class="btn btn-danger-outline btn-sm" data-action="delete" title="刪除此筆" style="padding: 0.25rem 0.45rem;">✕</button>
+          </td>
+        `;
+
+        tr.querySelector('[data-action="cycle"]').addEventListener('click', () => cycleOrderMeal(order.uid));
+        tr.querySelector('[data-action="delete"]').addEventListener('click', () => deleteOrder(order.uid));
+
+        dom.orderListBody.appendChild(tr);
+      });
+    }
+
+    // ============================================================================
+    // 8. 實用加值功能：一鍵複製餐廳叫餐清單
+    // ============================================================================
+    function copyVendorSummary() {
+      if (state.orders.length === 0) {
+        showToast('目前尚無任何訂單可複製');
+        return;
+      }
+
+      const dateText = dom.todayDateDisplay.textContent;
+      let totalAmount = 0;
+      const lines = [
+        `【班級午餐訂購單】${dateText}`,
+        `------------------------------`
+      ];
+
+      state.menu.forEach(item => {
+        const count = state.orders.filter(o => o.mealId === item.id).length;
+        if (count > 0) {
+          const sub = count * item.price;
+          totalAmount += sub;
+          lines.push(`▪ ${item.name} ($${item.price}) × ${count} 份 ＝ $${sub}`);
+        }
+      });
+
+      lines.push(`------------------------------`);
+      lines.push(`總數量：${state.orders.length} 份`);
+      lines.push(`總金額：$${totalAmount} 元`);
+
+      const summaryText = lines.join('\n');
+
+      // 優先使用現代 Clipboard API，並提供 textarea fallback 確保相容性
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(summaryText)
+          .then(() => showToast('📋 已複製「餐廳叫餐清單」到剪貼簿！'))
+          .catch(() => fallbackCopyText(summaryText));
+      } else {
+        fallbackCopyText(summaryText);
+      }
+    }
+
+    function fallbackCopyText(text) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('📋 已複製「餐廳叫餐清單」到剪貼簿！');
+      } catch (err) {
+        showToast('複製失敗，請手動選取報表內容');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // ============================================================================
+    // 9. UI 輔助工具函式 (驗證提示、Toast、防 XSS 跳脫)
+    // ============================================================================
+    function setFieldError(inputEl, errorEl, message) {
+      inputEl.classList.add('is-invalid');
+      errorEl.textContent = message;
+    }
+
+    function clearFieldError(inputEl, errorEl) {
+      inputEl.classList.remove('is-invalid');
+      errorEl.textContent = '';
+    }
+
+    function showBanner(type, message) {
+      dom.feedbackBanner.className = `feedback-banner ${type}`;
+      dom.feedbackBanner.textContent = message;
+    }
+
+    function hideBanner() {
+      dom.feedbackBanner.className = 'feedback-banner';
+      dom.feedbackBanner.textContent = '';
+    }
+
+    let toastTimer = null;
+    function showToast(message) {
+      dom.toast.textContent = message;
+      dom.toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        dom.toast.classList.remove('show');
+      }, 2800);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // 啟動系統
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
